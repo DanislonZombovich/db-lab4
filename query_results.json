@@ -1,0 +1,336 @@
+{
+  "1_has_trips": {
+    "status": "ok",
+    "sql": "CALL get_driver_last_trip('003', NULL);",
+    "cols": [
+      "info"
+    ],
+    "rows": [
+      [
+        "Водитель 003 (Денисов), последняя перевозка: Сентябрь, Окружная дорога1, Жидкость смывная."
+      ]
+    ]
+  },
+  "1_no_trips": {
+    "status": "ok",
+    "sql": "CALL get_driver_last_trip('006', NULL);",
+    "cols": [
+      "info"
+    ],
+    "rows": [
+      [
+        "Водитель 006 (Иванов) еще не использовался в перевозках."
+      ]
+    ]
+  },
+  "1_not_found": {
+    "status": "ok",
+    "sql": "CALL get_driver_last_trip('999', NULL);",
+    "cols": [
+      "info"
+    ],
+    "rows": [
+      [
+        "Водитель с ID 999 не найден."
+      ]
+    ]
+  },
+  "2_allowed_insert": {
+    "status": "ok",
+    "sql": "INSERT INTO orders (doc_num, order_date, driver_id, center_id, product_id, quantity, total) VALUES ('12218', 'Октябрь', '002', '004', '003', 2, 14000);\nSELECT doc_num, order_date, driver_id, center_id, product_id, quantity, total, commission_sum FROM orders WHERE doc_num = '12218';",
+    "cols": [
+      "doc_num",
+      "order_date",
+      "driver_id",
+      "center_id",
+      "product_id",
+      "quantity",
+      "total",
+      "commission_sum"
+    ],
+    "rows": [
+      [
+        "12218",
+        "Октябрь",
+        "002",
+        "004",
+        "003",
+        "2",
+        "14000.00",
+        "560.00"
+      ]
+    ]
+  },
+  "2_forbidden_insert": {
+    "status": "expected_error",
+    "sql": "INSERT INTO orders (doc_num, order_date, driver_id, center_id, product_id, quantity, total) VALUES ('12219', 'Октябрь', '002', '001', '001', 5, 45000);",
+    "error": "Водитель 002 не входит в список допустимых для автопредприятия АТП1.\nCONTEXT:  PL/pgSQL function check_driver_allowed_fn() line 19 at RAISE"
+  },
+  "2_forbidden_update": {
+    "status": "expected_error",
+    "sql": "UPDATE orders SET center_id = '001' WHERE doc_num = '12201';",
+    "error": "Водитель 002 не входит в список допустимых для автопредприятия АТП1.\nCONTEXT:  PL/pgSQL function check_driver_allowed_fn() line 19 at RAISE"
+  },
+  "3_omitted_total": {
+    "status": "ok",
+    "sql": "INSERT INTO orders (doc_num, order_date, driver_id, center_id, product_id, quantity) VALUES ('12220', 'Октябрь', '003', '001', '001', 5);\nSELECT doc_num, driver_id, center_id, product_id, quantity, total, commission_sum FROM orders WHERE doc_num = '12220';",
+    "cols": [
+      "doc_num",
+      "driver_id",
+      "center_id",
+      "product_id",
+      "quantity",
+      "total",
+      "commission_sum"
+    ],
+    "rows": [
+      [
+        "12220",
+        "003",
+        "001",
+        "001",
+        "5",
+        "40500.00",
+        "1215.00"
+      ]
+    ]
+  },
+  "3_null_total_zero_discount": {
+    "status": "ok",
+    "sql": "INSERT INTO orders (doc_num, order_date, driver_id, center_id, product_id, quantity, total) VALUES ('12221', 'Ноябрь', '002', '004', '003', 3, NULL);\nSELECT doc_num, driver_id, center_id, product_id, quantity, total, commission_sum FROM orders WHERE doc_num = '12221';",
+    "cols": [
+      "doc_num",
+      "driver_id",
+      "center_id",
+      "product_id",
+      "quantity",
+      "total",
+      "commission_sum"
+    ],
+    "rows": [
+      [
+        "12221",
+        "002",
+        "004",
+        "003",
+        "3",
+        "21000.00",
+        "840.00"
+      ]
+    ]
+  },
+  "3_explicit_total": {
+    "status": "ok",
+    "sql": "INSERT INTO orders (doc_num, order_date, driver_id, center_id, product_id, quantity, total) VALUES ('12222', 'Декабрь', '003', '001', '001', 5, 50000.00);\nSELECT doc_num, driver_id, center_id, product_id, quantity, total, commission_sum FROM orders WHERE doc_num = '12222';",
+    "cols": [
+      "doc_num",
+      "driver_id",
+      "center_id",
+      "product_id",
+      "quantity",
+      "total",
+      "commission_sum"
+    ],
+    "rows": [
+      [
+        "12222",
+        "003",
+        "001",
+        "001",
+        "5",
+        "50000.00",
+        "1500.00"
+      ]
+    ]
+  },
+  "4_view_select": {
+    "status": "ok",
+    "sql": "SELECT * FROM v_driver_orders ORDER BY surname, order_date, quantity;",
+    "cols": [
+      "surname",
+      "order_date",
+      "discount",
+      "enterprise",
+      "quantity",
+      "total"
+    ],
+    "rows": [
+      [
+        "Горбунов",
+        "Май",
+        "5",
+        "АТП1",
+        "2",
+        "11400.00"
+      ],
+      [
+        "Горбунов",
+        "Сентябрь",
+        "5",
+        "АТП1",
+        "6",
+        "125400.00"
+      ],
+      [
+        "Денисов",
+        "Апрель",
+        "10",
+        "АО \"Автотранс\"",
+        "4",
+        "21600.00"
+      ],
+      [
+        "Денисов",
+        "Июль",
+        "10",
+        "АО \"Автотранс\"",
+        "10",
+        "166500.00"
+      ],
+      [
+        "Денисов",
+        "Май",
+        "10",
+        "АО \"Автотранс\"",
+        "2",
+        "12600.00"
+      ],
+      [
+        "Денисов",
+        "Март",
+        "10",
+        "АО \"Автотранс\"",
+        "20",
+        "162000.00"
+      ],
+      [
+        "Денисов",
+        "Сентябрь",
+        "10",
+        "АО \"Автотранс\"",
+        "40",
+        "432000.00"
+      ],
+      [
+        "Денисов",
+        "Февраль",
+        "10",
+        "АО \"Автотранс\"",
+        "2",
+        "33300.00"
+      ],
+      [
+        "Денисов",
+        "Январь",
+        "10",
+        "АО \"Автотранс\"",
+        "4",
+        "43200.00"
+      ],
+      [
+        "Денисов",
+        "Январь",
+        "10",
+        "АО \"Автотранс\"",
+        "6",
+        "64800.00"
+      ],
+      [
+        "Левкин",
+        "Июль",
+        "5",
+        "АТП1",
+        "6",
+        "57000.00"
+      ],
+      [
+        "Левкин",
+        "Июнь",
+        "5",
+        "АТП1",
+        "10",
+        "114000.00"
+      ],
+      [
+        "Попов",
+        "Август",
+        "0",
+        "АО \"ФорТУНА\"",
+        "4",
+        "88000.00"
+      ],
+      [
+        "Попов",
+        "Апрель",
+        "0",
+        "АО \"ФорТУНА\"",
+        "10",
+        "70000.00"
+      ],
+      [
+        "Попов",
+        "Январь",
+        "0",
+        "АО \"ФорТУНА\"",
+        "4",
+        "48000.00"
+      ],
+      [
+        "Сергеев",
+        "Февраль",
+        "10",
+        "АО \"Автотранс\"",
+        "40",
+        "324000.00"
+      ],
+      [
+        "Сергеев",
+        "Февраль",
+        "10",
+        "АО \"Автотранс\"",
+        "40",
+        "324000.00"
+      ]
+    ]
+  },
+  "4_update_discount": {
+    "status": "ok",
+    "sql": "UPDATE v_driver_orders SET discount = 20 WHERE surname = 'Горбунов';\nSELECT * FROM v_driver_orders WHERE surname = 'Горбунов' ORDER BY order_date;",
+    "cols": [
+      "surname",
+      "order_date",
+      "discount",
+      "enterprise",
+      "quantity",
+      "total"
+    ],
+    "rows": [
+      [
+        "Горбунов",
+        "Май",
+        "20",
+        "АТП1",
+        "2",
+        "9600.00"
+      ],
+      [
+        "Горбунов",
+        "Сентябрь",
+        "20",
+        "АТП1",
+        "6",
+        "105600.00"
+      ]
+    ]
+  },
+  "4_invalid_discount": {
+    "status": "expected_error",
+    "sql": "UPDATE v_driver_orders SET discount = 150 WHERE surname = 'Горбунов';",
+    "error": "Некорректное значение льготы: 150. Допустимый диапазон от 0 до 100.\nCONTEXT:  PL/pgSQL function update_v_driver_orders_fn() line 11 at RAISE"
+  },
+  "4_readonly_field": {
+    "status": "expected_error",
+    "sql": "UPDATE v_driver_orders SET total = 1000 WHERE surname = 'Попов';",
+    "error": "Через представление разрешено изменять только поле льготы (discount).\nCONTEXT:  PL/pgSQL function update_v_driver_orders_fn() line 8 at RAISE"
+  }
+}
