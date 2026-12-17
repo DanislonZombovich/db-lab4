@@ -326,7 +326,7 @@
   "4_invalid_discount": {
     "status": "expected_error",
     "sql": "UPDATE v_driver_orders SET discount = 150 WHERE surname = 'Горбунов';",
-    "error": "Некорректное значение льготы: 150. Допустимый диапазон от 0 до 100.\nCONTEXT:  PL/pgSQL function update_v_driver_orders_fn() line 11 at RAISE"
+    "error": "Некорректное значение льготы: 150. Допустимый диапазон от 0 до 100.\nCONTEXT:  PL/pgSQL function update_v_driver_orders_fn() line 12 at RAISE"
   },
   "4_readonly_field": {
     "status": "expected_error",

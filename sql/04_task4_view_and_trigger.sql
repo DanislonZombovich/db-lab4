@@ -10,25 +10,39 @@ AS $$
 DECLARE
     v_driver_id VARCHAR(10);
 BEGIN
-    IF NEW.surname IS DISTINCT FROM OLD.surname OR NEW.order_date IS DISTINCT FROM OLD.order_date
-       OR NEW.enterprise IS DISTINCT FROM OLD.enterprise OR NEW.quantity IS DISTINCT FROM OLD.quantity
-       OR NEW.total IS DISTINCT FROM OLD.total THEN
+    IF NEW.surname <> OLD.surname OR NEW.order_date <> OLD.order_date
+       OR NEW.enterprise <> OLD.enterprise OR NEW.quantity <> OLD.quantity
+       OR NEW.total <> OLD.total THEN
         RAISE EXCEPTION 'Через представление разрешено изменять только поле льготы (discount).';
     END IF;
+
     IF NEW.discount IS NULL OR NEW.discount < 0 OR NEW.discount > 100 THEN
         RAISE EXCEPTION 'Некорректное значение льготы: %. Допустимый диапазон от 0 до 100.', NEW.discount;
     END IF;
-    SELECT d.id INTO v_driver_id FROM driver d
-    WHERE d.surname = OLD.surname AND d.enterprise = OLD.enterprise LIMIT 1;
+
+    SELECT d.id INTO v_driver_id
+    FROM driver d
+    WHERE d.surname = OLD.surname AND d.enterprise = OLD.enterprise
+    LIMIT 1;
+
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Водитель % (%) не найден.', OLD.surname, OLD.enterprise;
     END IF;
-    UPDATE driver SET discount = NEW.discount WHERE id = v_driver_id;
+
+    UPDATE driver
+    SET discount = NEW.discount
+    WHERE id = v_driver_id;
+
     UPDATE orders o
-    SET total = ROUND(o.quantity * p.price * (100 - NEW.discount) / 100.0, 2),
-        commission_sum = ROUND(ROUND(o.quantity * p.price * (100 - NEW.discount) / 100.0, 2) * sc.commission / 100.0, 2)
-    FROM pricelist p, service_center sc
-    WHERE o.product_id = p.id AND o.center_id = sc.id AND o.driver_id = v_driver_id;
+    SET total = ROUND(o.quantity * p.price * (100 - NEW.discount) / 100.0, 2)
+    FROM pricelist p
+    WHERE o.product_id = p.id AND o.driver_id = v_driver_id;
+
+    UPDATE orders o
+    SET commission_sum = ROUND(o.total * sc.commission / 100.0, 2)
+    FROM service_center sc
+    WHERE o.center_id = sc.id AND o.driver_id = v_driver_id;
+
     RETURN NEW;
 END;
 $$;
